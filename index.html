@@ -1,0 +1,808 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Fiches hydrologiques de l’île de Saï — Statistiques mensuelles & simulations</title>
+
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+
+  <style>
+    :root{
+      --bg:#0b1020;
+      --panel:#121a31;
+      --panel2:#0f1630;
+      --text:#e8ecff;
+      --muted:#b7c0ff;
+      --accent:#7aa2ff;
+      --accent2:#9bffd5;
+      --border:rgba(255,255,255,.10);
+      --shadow: 0 12px 30px rgba(0,0,0,.35);
+      --radius:16px;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial;
+      background: radial-gradient(1200px 800px at 10% 0%, #18214a 0%, var(--bg) 55%, #070a16 100%);
+      color:var(--text);
+      line-height:1.45;
+    }
+    header{
+      position:sticky; top:0; z-index:50;
+      background: rgba(11,16,32,.72);
+      backdrop-filter: blur(10px);
+      border-bottom:1px solid var(--border);
+    }
+    .wrap{max-width:1320px; margin:0 auto; padding:18px 18px;}
+    .row{display:flex; gap:14px; flex-wrap:wrap; align-items:center; justify-content:space-between;}
+    h1{font-size:20px; margin:0; letter-spacing:.2px}
+    .sub{color:var(--muted); font-size:13px}
+    .controls{display:flex; gap:10px; flex-wrap:wrap; align-items:center;}
+    select, button{
+      background: linear-gradient(180deg, rgba(255,255,255,.08), rgba(255,255,255,.03));
+      color:var(--text);
+      border:1px solid var(--border);
+      padding:10px 12px;
+      border-radius:12px;
+      box-shadow: var(--shadow);
+      cursor:pointer;
+      font-weight:600;
+    }
+    button:hover, select:hover{border-color: rgba(122,162,255,.55)}
+    button:active{transform: translateY(1px)}
+    main{padding:18px 0 60px}
+    .grid{display:grid; grid-template-columns: 1.1fr .9fr; gap:16px; margin-top:16px;}
+    @media (max-width: 980px){ .grid{grid-template-columns: 1fr} }
+    .card{
+      background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.03));
+      border:1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding:16px;
+    }
+    .card h2{margin:0 0 8px; font-size:16px;}
+    .badge{
+      display:inline-flex; gap:8px; align-items:center;
+      padding:6px 10px; border-radius:999px;
+      border:1px solid var(--border);
+      color:var(--muted); font-size:12px;
+      margin-right:8px; background: rgba(255,255,255,.03);
+    }
+    .kpis{display:grid; grid-template-columns: repeat(3, 1fr); gap:10px; margin-top:10px;}
+    @media (max-width: 720px){ .kpis{grid-template-columns: 1fr} }
+    .kpi{padding:12px; border-radius:14px; border:1px solid var(--border); background: rgba(18,26,49,.55);}
+    .kpi .label{color:var(--muted); font-size:12px}
+    .kpi .value{font-size:18px; font-weight:800; margin-top:4px}
+    .kpi .hint{color:var(--muted); font-size:12px; margin-top:6px}
+    .tabs{display:flex; gap:8px; flex-wrap:wrap; margin:12px 0 0;}
+    .tab{
+      border:1px solid var(--border);
+      background: rgba(255,255,255,.03);
+      color:var(--text);
+      padding:8px 10px;
+      border-radius:999px;
+      font-weight:700;
+      font-size:12px;
+    }
+    .tab.active{border-color: rgba(122,162,255,.6); background: rgba(122,162,255,.14);}
+    .plot{
+      width:100%;
+      height: 380px;
+      border-radius:14px;
+      overflow:hidden;
+      border:1px solid var(--border);
+      background: rgba(15,22,48,.45);
+    }
+    table{
+      width:100%;
+      border-collapse:separate;
+      border-spacing:0;
+      overflow:hidden;
+      border-radius:14px;
+      border:1px solid var(--border);
+      background: rgba(15,22,48,.45);
+      font-size:13px;
+    }
+    th, td{
+      padding:10px 10px;
+      border-bottom:1px solid rgba(255,255,255,.07);
+      text-align:right;
+      white-space:nowrap;
+    }
+    th:first-child, td:first-child{text-align:left}
+    thead th{
+      color: var(--muted);
+      font-weight:800;
+      font-size:12px;
+      background: rgba(255,255,255,.03);
+    }
+    tbody tr:hover{background: rgba(122,162,255,.06)}
+    .note{color:var(--muted); font-size:13px; margin-top:10px;}
+    .commentary{font-size:14px; color: var(--text);}
+    .commentary p{margin:10px 0}
+    .callout{
+      border:1px solid rgba(155,255,213,.35);
+      background: rgba(155,255,213,.08);
+      padding:12px;
+      border-radius:14px;
+      color: var(--text);
+      margin-top:10px;
+    }
+    .warn{
+      border:1px solid rgba(255,196,122,.35);
+      background: rgba(255,196,122,.08);
+      padding:12px;
+      border-radius:14px;
+      margin-top:10px;
+      color: var(--text);
+    }
+    a{color: var(--accent); text-decoration:none}
+    a:hover{text-decoration:underline}
+    code{background: rgba(255,255,255,.06); padding:2px 6px; border-radius:8px}
+    footer{margin-top:26px; color:var(--muted); font-size:12px}
+
+    /* Gallery */
+    .gallery{display:grid; grid-template-columns: repeat(2, 1fr); gap:14px; margin-top:12px;}
+    @media (max-width: 900px){ .gallery{grid-template-columns: 1fr} }
+    .gcard{
+      border:1px solid var(--border);
+      border-radius:16px;
+      overflow:hidden;
+      background: rgba(15,22,48,.45);
+      box-shadow: var(--shadow);
+      cursor:pointer;
+    }
+    .gcard img{width:100%; height:260px; object-fit:cover; display:block}
+    .gmeta{padding:12px}
+    .gtitle{font-weight:800; margin:0 0 4px; font-size:13px}
+    .gcap{color:var(--muted); font-size:12px; margin:0}
+
+    /* Lightbox */
+    .modal{
+      position:fixed; inset:0;
+      background: rgba(0,0,0,.72);
+      display:none;
+      align-items:center;
+      justify-content:center;
+      padding:18px;
+      z-index:1000;
+    }
+    .modal.open{display:flex}
+    .modal-inner{
+      max-width:min(1100px, 96vw);
+      max-height:92vh;
+      background: rgba(10,14,30,.95);
+      border:1px solid rgba(255,255,255,.15);
+      border-radius:18px;
+      overflow:hidden;
+      box-shadow: 0 20px 60px rgba(0,0,0,.6);
+    }
+    .modal-toolbar{
+      display:flex; justify-content:space-between; align-items:center;
+      padding:10px 12px;
+      border-bottom:1px solid rgba(255,255,255,.10);
+      color: var(--muted);
+      font-size:12px;
+    }
+    .modal-toolbar button{
+      padding:8px 10px; border-radius:10px;
+      box-shadow:none;
+    }
+    .modal-body{
+      background:#050816;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+    }
+    .modal-body img{
+      max-width:100%;
+      max-height:calc(92vh - 44px);
+      display:block;
+    }
+  
+    /* Contact band (professional, no nested cards) */
+    .contact-band{
+      margin-top:16px;
+      border:1px solid var(--border);
+      border-radius: var(--radius);
+      background: linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.02));
+      box-shadow: var(--shadow);
+      overflow:hidden;
+    }
+    .contact-inner{
+      display:grid;
+      grid-template-columns: 1.05fr 1fr 1.4fr;
+      gap:18px;
+      padding:16px;
+      align-items:start;
+    }
+    @media (max-width: 980px){
+      .contact-inner{grid-template-columns: 1fr; gap:14px;}
+    }
+    .contact-title{
+      font-size:16px;
+      font-weight:900;
+      letter-spacing:.2px;
+      margin:0 0 6px;
+    }
+    .contact-sub{color:var(--muted); font-size:13px;}
+    .contact-h{
+      font-size:14px;
+      font-weight:900;
+      margin:0 0 6px;
+    }
+    .contact-p{
+      color:var(--text);
+      font-size:13px;
+      margin:2px 0;
+    }
+    .contact-links{
+      margin-top:10px;
+      font-size:13px;
+      color:var(--muted);
+      display:flex;
+      flex-wrap:wrap;
+      gap:8px;
+      align-items:center;
+    }
+    .contact-links a{font-weight:700}
+    .dot{opacity:.7}
+
+  
+    /* --- Mobile optimisations (téléphone) --- */
+    @media (max-width: 640px){
+      .wrap{padding:14px 12px;}
+      header{position:static;} /* évite une barre collante trop grande sur mobile */
+      h1{font-size:18px;}
+      .sub{font-size:12px;}
+      .controls{width:100%; gap:8px;}
+      select, button{width:100%; padding:10px 12px;}
+      .row{gap:10px;}
+      .grid{gap:12px; margin-top:12px;}
+      .card{padding:14px;}
+      .kpis{grid-template-columns: 1fr; gap:10px;}
+      .plot{height: 280px;}
+      .tabs{gap:6px;}
+      .tab{flex:1; text-align:center; padding:10px 10px;}
+      table{display:block; overflow-x:auto; -webkit-overflow-scrolling:touch;}
+      th, td{padding:10px 10px; font-size:12.5px;}
+      .gallery{grid-template-columns: 1fr; gap:12px;}
+      .gcard img{height:200px;}
+      .modal-inner{max-width:96vw;}
+    }
+
+    @media (max-width: 420px){
+      .plot{height: 250px;}
+      .gcard img{height:180px;}
+      th, td{padding:9px 9px; font-size:12px;}
+    }
+
+  </style>
+</head>
+
+<body>
+<header>
+  <div class="wrap">
+    <div class="row">
+      <div>
+        <h1>Fiches hydrologiques de l’île de Saï</h1>
+        <div class="sub">Statistiques mensuelles (Min / Moyenne / Max), indicateurs dérivés et visualisations — + cartes de simulation hydraulique</div>
+      </div>
+      <div class="controls">
+        <select id="stationSelect" aria-label="Choisir station">
+          <option value="dongola">Dongola (GRDC 1662100)</option>
+          <option value="aswan">Aswan Dam (GRDC 1362600)</option>
+        </select>
+        <button id="exportCSV">Exporter CSV</button>
+        <button id="exportJSON">Exporter JSON</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="card" id="stationHeader"></section>
+
+  <section class="grid">
+    <div class="card">
+      <h2>Visualisations hydrologiques</h2>
+      <div class="tabs">
+        <button class="tab active" data-view="regime">Régime (bande min–max)</button>
+        <button class="tab" data-view="volume">Contribution au volume annuel</button>
+        <button class="tab" data-view="normalise">Régime normalisé</button>
+      </div>
+      <div id="plot" class="plot"></div>
+      <div class="note" id="plotNote"></div>
+    </div>
+
+    <div class="card">
+      <h2>Statistiques mensuelles</h2>
+      <div id="tableWrap"></div>
+      <div class="note">Volumes estimés en pondérant Qmoy par la durée de chaque mois (approximation année non-bissextile).</div>
+    </div>
+  </section>
+
+  <section class="grid">
+    <div class="card">
+      <h2>Indicateurs dérivés</h2>
+      <div id="indicators"></div>
+      <div class="warn">
+        <b>Limite :</b> à partir des seules statistiques mensuelles, l’estimation robuste des <b>temps de retour</b> (Gumbel/Log-Pearson III)
+        et des tests de tendance/rupture (Mann–Kendall, Pettitt) sur les extrêmes nécessite l’accès à la <b>série temporelle complète</b>.
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Analyse et interprétation</h2>
+      <div class="commentary" id="commentary"></div>
+      <div class="callout" id="takeaways"></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Cartes & résultats de simulation hydraulique (île de Saï)</h2>
+    <div class="sub">Cliquer sur une vignette pour afficher l’image en grand.</div>
+    <div class="gallery" id="gallery"></div>
+  </section>
+
+
+  <section id="contact" class="contact-band" aria-label="Contact">
+    <div class="contact-inner">
+      <div class="contact-col">
+        <div class="contact-title">Contact</div>
+        <div class="contact-sub">Correspondance scientifique, demandes de données et collaborations.</div>
+      </div>
+
+      <div class="contact-col">
+        <div class="contact-h">KHEZAMI Qacem</div>
+        <div class="contact-p">PhD candidate | Geography, Geomatics &amp; Geopolitics</div>
+        <div class="contact-p">Aix-Marseille Université, UMR 7300 ESPACE</div>
+        <div class="contact-links">
+          <a href="mailto:qacem.khezami@etu.univ-amu.fr">qacem.khezami@etu.univ-amu.fr</a>
+          <span class="dot">•</span>
+          <a href="https://cv.hal.science/qacemkhezami" target="_blank" rel="noopener">cv.hal.science/qacemkhezami</a>
+        </div>
+      </div>
+
+      <div class="contact-col">
+        <div class="contact-h">GADAL Sébastien</div>
+        <div class="contact-p">Professeur des universités</div>
+        <div class="contact-p">Aix-Marseille Université, CNRS UMR 7300 ESPACE</div>
+        <div class="contact-p">Technopôle de l’Environnement Arbois Méditerranée</div>
+        <div class="contact-p">Avenue Louis Philibert, Bâtiment Laennec Hall C</div>
+        <div class="contact-p">BP 80, 13545 Aix-en-Provence Cedex 04, France</div>
+        <div class="contact-links">
+          <a href="tel:+33413949415">+33 4 13 94 94 15</a>
+          <span class="dot">•</span>
+          <a href="mailto:sebastien.gadal@univ-amu.fr">sebastien.gadal@univ-amu.fr</a>
+          <span class="dot">•</span>
+          <a href="https://cv.archives-ouvertes.fr/sebastien-gadal" target="_blank" rel="noopener">cv.archives-ouvertes.fr/sebastien-gadal</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+
+  <footer>
+    Données hydrologiques : <b>compositerunoff.sr.unh.edu</b> (stations GRDC).
+  </footer>
+</main>
+
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-label="Aperçu image">
+  <div class="modal-inner">
+    <div class="modal-toolbar">
+      <div id="modalTitle">Aperçu</div>
+      <div style="display:flex; gap:8px; align-items:center;">
+        <button id="openImgBtn">Ouvrir l’image</button>
+        <button id="closeBtn">Fermer</button>
+      </div>
+    </div>
+    <div class="modal-body">
+      <img id="modalImg" alt="Aperçu carte" />
+    </div>
+  </div>
+</div>
+
+<script>
+  const MONTHS = ["Jan", "Fév", "Mar", "Avr", "Mai", "Juin", "Juil", "Août", "Sept", "Oct", "Nov", "Déc"];
+  const DAYS = [31,28,31,30,31,30,31,31,30,31,30,31];
+
+  const STATIONS = {
+    dongola: {
+      id: "1662100",
+      name: "Dongola",
+      river: "Nil",
+      country: "Soudan",
+      period: "1912–1984",
+      basin_km2: 2694000,
+      q_overall: { mean: 2622, min: 328, max: 12229 },
+      source_url: "https://www.compositerunoff.sr.unh.edu/html/Polygons/P1662100.html",
+      q: {
+        min: [784,586,470,405,328,385,832,2867,2234,1562,908,697],
+        mean:[1285.781006,1006.041016,831.301025,881.726013,828.698975,845.273987,1930.384033,6984.014160,7866.520996,4895.219238,2510.863037,1596.904053],
+        max: [2146,2099,1795,1751,1620,1743,3733,10117,12229,9035,4706,2635]
+      }
+    },
+    aswan: {
+      id: "1362600",
+      name: "Aswan Dam",
+      river: "Nil",
+      country: "Égypte",
+      period: "1869-07–1984-12",
+      basin_km2: 3612000,
+      q_overall: { mean: 2760, min: 393, max: 12345 },
+      source_url: "https://www.compositerunoff.sr.unh.edu/html/Polygons/P1362600.html",
+      q: {
+        min:  [563,471,466,393,395,455,854,2105,1496,1377,1022,746],
+        mean: [1459.1,1255.4,1046.3,931.6,979.9,1190.9,2048.2,6428.7,7707.4,5315.0,2877.6,1877.9],
+        max:  [2874,2401,2135,2083,2113,2554,3957,10864,12345,10229,5709,4106]
+      }
+    }
+  };
+
+  /* --- CORRECTION ICI : Chemins "assets/" + Noms de fichiers simplifiés --- */
+  const GALLERY = [
+    {src: "assets/inondation.jpg", title:"Emprise spatiale du débordement du Nil (crue simulée)", cap:"Hauteur d’eau (m) – cartographie de l’extension de la crue."},
+    {src: "assets/mosquee_inondation.jpg", title:"Débordement sur un site archéologique riverain (zoom)", cap:"Exemple de mise en relation entre simulation et éléments patrimoniaux."},
+    {src: "assets/vitesse_apres.jpg", title:"Vitesse d’écoulement lors d’une crue simulée", cap:"Distribution spatiale des vitesses (m/s) en période de crue."},
+    {src: "assets/vitesse_avant.jpg", title:"Vitesse d’écoulement en régime normal/permanent", cap:"Référence hydrodynamique hors crue."},
+    {src: "assets/erosion_fluviale.png", title:"Exemple de contexte local (fond/érosion fluviale)", cap:"Illustration complémentaire du contexte morphodynamique."}
+  ];
+
+  const fmt = (n, d=0) => new Intl.NumberFormat("fr-FR", { maximumFractionDigits:d, minimumFractionDigits:d }).format(n);
+  const sum = arr => arr.reduce((a,b)=>a+b,0);
+
+  function computeDerived(st){
+    const secs = DAYS.map(d => d*24*3600);
+    const vol = st.q.mean.map((q,i)=> q * secs[i]);
+    const volTot = sum(vol);
+    const volShare = vol.map(v => 100*v/volTot);
+
+    const qAnnual = volTot / sum(secs);
+
+    const SI = sum(st.q.mean.map(q => Math.abs(q - qAnnual))) / st.q.mean.length / qAnnual;
+
+    const qMaxMean = Math.max(...st.q.mean);
+    const qMinMean = Math.min(...st.q.mean);
+    const peakIdx = st.q.mean.indexOf(qMaxMean);
+    const lowIdx  = st.q.mean.indexOf(qMinMean);
+
+    const floodIdx = [6,7,8,9]; // Juil–Oct
+    const floodShare = sum(floodIdx.map(i => volShare[i]));
+
+    const angles = MONTHS.map((_,i)=> 2*Math.PI*i/12);
+    const x = sum(vol.map((v,i)=> v*Math.cos(angles[i])));
+    const y = sum(vol.map((v,i)=> v*Math.sin(angles[i])));
+    const R = Math.sqrt(x*x + y*y) / volTot;
+    let theta = Math.atan2(y,x);
+    if(theta < 0) theta += 2*Math.PI;
+    const monthCentroid = (theta / (2*Math.PI) * 12) + 1;
+    const centroidIdx = Math.min(11, Math.max(0, Math.round(monthCentroid)-1));
+
+    const amp = st.q.max.map((v,i)=> v - st.q.min[i]);
+    const ampRel = amp.map((a,i)=> a / st.q.mean[i]);
+
+    return { vol, volShare, qAnnual, SI, qMaxMean, qMinMean, peakIdx, lowIdx, floodShare, R, monthCentroid, centroidIdx, amp, ampRel };
+  }
+
+  function renderHeader(st){
+    document.getElementById("stationHeader").innerHTML = `
+      <div class="row" style="align-items:flex-start; gap:16px;">
+        <div>
+          <h2 style="margin:0 0 6px; font-size:18px;">${st.name} <span class="sub">(GRDC ${st.id})</span></h2>
+          <div style="margin-bottom:10px;">
+            <span class="badge">Rivière : <b>${st.river}</b></span>
+            <span class="badge">Pays : <b>${st.country}</b></span>
+            <span class="badge">Période : <b>${st.period}</b></span>
+            <span class="badge">Bassin : <b>${fmt(st.basin_km2)} km²</b></span>
+          </div>
+          <div class="sub">Source (données hydrologiques) : <b>compositerunoff.sr.unh.edu</b></div>
+        </div>
+
+        <div style="min-width:320px;">
+          <div class="kpis">
+            <div class="kpi">
+              <div class="label">Débit moyen (station)</div>
+              <div class="value">${fmt(st.q_overall.mean)} <span class="sub">m³/s</span></div>
+              <div class="hint">Synthèse station</div>
+            </div>
+            <div class="kpi">
+              <div class="label">Minimum (station)</div>
+              <div class="value">${fmt(st.q_overall.min)} <span class="sub">m³/s</span></div>
+              <div class="hint">Minimum observé</div>
+            </div>
+            <div class="kpi">
+              <div class="label">Maximum (station)</div>
+              <div class="value">${fmt(st.q_overall.max)} <span class="sub">m³/s</span></div>
+              <div class="hint">Maximum observé</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderTable(st, d){
+    const rows = MONTHS.map((mois,i)=> `
+      <tr>
+        <td>${mois}</td>
+        <td>${fmt(st.q.min[i])}</td>
+        <td><b>${fmt(st.q.mean[i], st.name==="Aswan Dam" ? 1 : 0)}</b></td>
+        <td>${fmt(st.q.max[i])}</td>
+        <td>${fmt(d.amp[i])}</td>
+        <td>${fmt(d.ampRel[i], 2)}</td>
+        <td>${fmt(d.volShare[i], 1)}</td>
+      </tr>
+    `).join("");
+
+    document.getElementById("tableWrap").innerHTML = `
+      <table>
+        <thead>
+          <tr>
+            <th>Mois</th>
+            <th>Qmin (m³/s)</th>
+            <th>Qmoy (m³/s)</th>
+            <th>Qmax (m³/s)</th>
+            <th>Amplitude</th>
+            <th>Ampl./Qmoy</th>
+            <th>Part volume (%)</th>
+          </tr>
+        </thead>
+        <tbody>${rows}</tbody>
+      </table>
+    `;
+  }
+
+  function renderIndicators(st, d){
+    const items = [
+      ["Débit annuel moyen (pondéré)", `${fmt(d.qAnnual,1)} m³/s`],
+      ["Mois de pointe (Qmoy max)", `${MONTHS[d.peakIdx]} – ${fmt(d.qMaxMean)} m³/s`],
+      ["Mois d’étiage (Qmoy min)", `${MONTHS[d.lowIdx]} – ${fmt(d.qMinMean)} m³/s`],
+      ["Rapport crue/étiage (Qmoy max / min)", `${fmt(d.qMaxMean / d.qMinMean, 2)}`],
+      ["Indice de saisonnalité (MAD/Qannuel)", `${fmt(d.SI, 3)}`],
+      ["Part du volume annuel sur Juil–Oct", `${fmt(d.floodShare, 1)} %`],
+      ["Indice de concentration saisonnière (R)", `${fmt(d.R, 3)} (0 → diffus ; 1 → concentré)`],
+      ["Mois barycentre des volumes (timing)", `${fmt(d.monthCentroid, 2)} (≈ ${MONTHS[d.centroidIdx]})`],
+    ];
+
+    document.getElementById("indicators").innerHTML = `
+      <table>
+        <thead><tr><th>Indicateur</th><th>Valeur</th></tr></thead>
+        <tbody>${items.map(([k,v])=> `<tr><td style="text-align:left">${k}</td><td>${v}</td></tr>`).join("")}</tbody>
+      </table>
+    `;
+  }
+
+  function renderCommentary(st, d){
+    const peak = MONTHS[d.peakIdx];
+    const low = MONTHS[d.lowIdx];
+
+    const msg = `
+      <p>
+        Les statistiques mensuelles de <b>${st.name}</b> décrivent un régime <b>nettement saisonnier</b> :
+        un étiage centré sur <b>${low}</b> (Qmoy ≈ <b>${fmt(d.qMinMean)}</b> m³/s) et une crue culminant en
+        <b>${peak}</b> (Qmoy ≈ <b>${fmt(d.qMaxMean)}</b> m³/s).
+        Le rapport <b>crue/étiage</b> (sur les moyennes mensuelles) atteint <b>${fmt(d.qMaxMean / d.qMinMean, 2)}</b>,
+        indiquant une forte amplification saisonnière des écoulements.
+      </p>
+
+      <p>
+        La saison humide concentre l’essentiel des volumes : <b>${fmt(d.floodShare,1)} %</b> du volume annuel estimé est délivré sur
+        <b>juillet–octobre</b>. Cette concentration implique une fenêtre temporelle courte pendant laquelle l’énergie hydraulique et la
+        probabilité de débordement augmentent fortement, ce qui est déterminant pour l’évaluation de l’exposition des occupations humaines
+        et des sites archéologiques en plaine alluviale.
+      </p>
+
+      <p>
+        La bande <b>min–max</b> met en évidence une variabilité interannuelle marquée pendant la crue :
+        les maxima mensuels atteignent <b>${fmt(Math.max(...st.q.max))}</b> m³/s. En pratique, l’analyse du risque gagne à considérer
+        plusieurs scénarios hydrologiques (faible / moyen / extrême) pour tester la sensibilité des zones inondables et des enjeux
+        patrimoniaux situés à proximité du chenal.
+      </p>
+
+      <p>
+        Les indicateurs de concentration (R = <b>${fmt(d.R,3)}</b>) et le mois barycentre (≈ <b>${MONTHS[d.centroidIdx]}</b>)
+        permettent d’identifier le <b>timing</b> de la saison critique. Ces éléments peuvent guider le choix de dates d’observation
+        en télédétection (pré-crue / pic / post-crue) et l’interprétation d’indices d’humidité et d’inondation (NDWI/MNDWI, SAR, etc.).
+      </p>
+    `;
+
+    const takeaways = `
+      <b>Points clés pour la modélisation des risques à Saï :</b>
+      <ul style="margin:10px 0 0 18px;">
+        <li><b>Période prioritaire</b> : juillet–octobre (maximisation du risque d’inondation).</li>
+        <li><b>Scénarios</b> : exploiter la variabilité (min–max) pour définir des intensités de crue.</li>
+        <li><b>Couplage</b> : croiser hydrologie, MNT, occupation du sol et localisation des sites pour cartographier l’exposition.</li>
+        <li><b>Télédétection</b> : caler les acquisitions autour du mois barycentre (≈ ${MONTHS[d.centroidIdx]}).</li>
+      </ul>
+    `;
+
+    document.getElementById("commentary").innerHTML = msg;
+    document.getElementById("takeaways").innerHTML = takeaways;
+  }
+
+  function drawPlot(st, d, view){
+    const el = document.getElementById("plot");
+    const note = document.getElementById("plotNote");
+
+    const layoutBase = {
+      paper_bgcolor: "rgba(0,0,0,0)",
+      plot_bgcolor: "rgba(0,0,0,0)",
+      margin: {l:50,r:20,t:40,b:50},
+      font: {color:"#e8ecff"},
+      xaxis: {gridcolor:"rgba(255,255,255,.08)", zeroline:false},
+      yaxis: {gridcolor:"rgba(255,255,255,.08)", zeroline:false},
+      showlegend: true,
+      legend: {orientation:"h", yanchor:"bottom", y:1.02, xanchor:"left", x:0},
+    };
+
+    if(view === "regime"){
+      const minTrace = { x: MONTHS, y: st.q.min, type:"scatter", mode:"lines", name:"Qmin",
+        line:{width:0}, hovertemplate:"%{x}<br>Qmin=%{y:.0f} m³/s<extra></extra>" };
+      const maxTrace = { x: MONTHS, y: st.q.max, type:"scatter", mode:"lines", name:"Qmax",
+        fill:"tonexty", hovertemplate:"%{x}<br>Qmax=%{y:.0f} m³/s<extra></extra>" };
+      const meanTrace = { x: MONTHS, y: st.q.mean, type:"scatter", mode:"lines+markers", name:"Qmoy",
+        line:{width:3}, marker:{size:7}, hovertemplate:"%{x}<br>Qmoy=%{y:.1f} m³/s<extra></extra>" };
+
+      Plotly.newPlot(el, [minTrace, maxTrace, meanTrace], {
+        ...layoutBase,
+        title: {text:`Régime mensuel – ${st.name} (bande min–max + moyenne)`, font:{size:14}},
+        yaxis: {...layoutBase.yaxis, title:"Débit (m³/s)"}
+      }, {displayModeBar:false, responsive:true});
+
+      note.innerHTML = `La zone ombrée représente la plage <b>Qmin–Qmax</b> mensuelle ; la courbe représente <b>Qmoy</b>.`;
+
+    } else if(view === "volume"){
+      Plotly.newPlot(el, [{
+        x: MONTHS, y: d.volShare, type:"bar", name:"Part du volume",
+        hovertemplate:"%{x}<br>%{y:.1f} %<extra></extra>"
+      }], {
+        ...layoutBase,
+        title: {text:`Contribution au volume annuel – ${st.name}`, font:{size:14}},
+        yaxis: {...layoutBase.yaxis, title:"Part du volume annuel (%)"}
+      }, {displayModeBar:false, responsive:true});
+
+      note.innerHTML = `Volume mensuel ≈ Qmoy × durée du mois ; parts exprimées en % du total annuel.`;
+
+    } else {
+      const ratio = st.q.mean.map(q => q / d.qAnnual);
+      Plotly.newPlot(el, [{
+        x: MONTHS, y: ratio, type:"scatter", mode:"lines+markers", name:"Qmois / Qannuel",
+        line:{width:3}, marker:{size:7},
+        hovertemplate:"%{x}<br>Ratio=%{y:.2f}<extra></extra>"
+      },{
+        x: MONTHS, y: MONTHS.map(()=>1), type:"scatter", mode:"lines", name:"Référence (1.0)",
+        line:{dash:"dash", width:2},
+        hoverinfo:"skip"
+      }], {
+        ...layoutBase,
+        title: {text:`Régime normalisé – ${st.name} (Qmoy/Qannuel)`, font:{size:14}},
+        yaxis: {...layoutBase.yaxis, title:"Rapport au débit annuel moyen (–)"}
+      }, {displayModeBar:false, responsive:true});
+
+      note.innerHTML = `>1 : mois au-dessus du débit annuel moyen ; <1 : mois en-dessous.`;
+    }
+  }
+
+  function exportCSV(st, d){
+    const header = ["Mois","Qmin_m3s","Qmoy_m3s","Qmax_m3s","Amplitude","Amplitude_rel","Part_volume_%"];
+    const lines = MONTHS.map((mois,i)=> [
+      mois, st.q.min[i], st.q.mean[i], st.q.max[i], d.amp[i], d.ampRel[i], d.volShare[i]
+    ].join(","));
+    const csv = header.join(",") + "\n" + lines.join("\n");
+
+    const blob = new Blob([csv], {type:"text/csv;charset=utf-8"});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `station_${st.id}_${st.name.replace(/\s+/g,"_")}_mensuel.csv`;
+    document.body.appendChild(a); a.click(); a.remove();
+    URL.revokeObjectURL(url);
+  }
+
+  function exportJSON(st, d){
+    const payload = {
+      station: { id: st.id, name: st.name, river: st.river, country: st.country, period: st.period, basin_km2: st.basin_km2 },
+      q: st.q,
+      derived: { qAnnual: d.qAnnual, SI: d.SI, floodShare_JulOct: d.floodShare, concentration_R: d.R, monthCentroid: d.monthCentroid }
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], {type:"application/json;charset=utf-8"});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `station_${st.id}_${st.name.replace(/\s+/g,"_")}.json`;
+    document.body.appendChild(a); a.click(); a.remove();
+    URL.revokeObjectURL(url);
+  }
+
+  // Gallery + lightbox
+  const modal = document.getElementById("modal");
+  const modalImg = document.getElementById("modalImg");
+  const modalTitle = document.getElementById("modalTitle");
+  const openImgBtn = document.getElementById("openImgBtn");
+  let currentImgSrc = "";
+
+  function openModal(src, title){
+    currentImgSrc = src;
+    modalTitle.textContent = title || "Aperçu";
+    modalImg.src = src;
+    modal.classList.add("open");
+  }
+  function closeModal(){
+    modal.classList.remove("open");
+    modalImg.src = "";
+    currentImgSrc = "";
+  }
+  document.getElementById("closeBtn").addEventListener("click", closeModal);
+  modal.addEventListener("click", (e)=>{ if(e.target === modal) closeModal(); });
+  document.addEventListener("keydown", (e)=>{ if(e.key === "Escape") closeModal(); });
+  openImgBtn.addEventListener("click", ()=>{
+    if(currentImgSrc) window.open(currentImgSrc, "_blank", "noopener");
+  });
+
+  function renderGallery(){
+    const g = document.getElementById("gallery");
+    g.innerHTML = GALLERY.map(item => `
+      <div class="gcard" data-src="${item.src}" data-title="${item.title}">
+        <img src="${item.src}" alt="${item.title}">
+        <div class="gmeta">
+          <div class="gtitle">${item.title}</div>
+          <p class="gcap">${item.cap}</p>
+        </div>
+      </div>
+    `).join("");
+
+    g.querySelectorAll(".gcard").forEach(card=>{
+      card.addEventListener("click", ()=> openModal(card.dataset.src, card.dataset.title));
+    });
+  }
+
+  // UI state
+  let currentKey = "dongola";
+  let currentView = "regime";
+
+  function render(){
+    const st = STATIONS[currentKey];
+    const d = computeDerived(st);
+
+    renderHeader(st);
+    renderTable(st, d);
+    renderIndicators(st, d);
+    renderCommentary(st, d);
+    drawPlot(st, d, currentView);
+  }
+
+  document.getElementById("stationSelect").addEventListener("change", (e)=>{
+    currentKey = e.target.value;
+    render();
+  });
+
+  document.querySelectorAll(".tab").forEach(btn=>{
+    btn.addEventListener("click", ()=>{
+      document.querySelectorAll(".tab").forEach(b=>b.classList.remove("active"));
+      btn.classList.add("active");
+      currentView = btn.dataset.view;
+      render();
+    });
+  });
+
+  document.getElementById("exportCSV").addEventListener("click", ()=>{
+    const st = STATIONS[currentKey];
+    const d = computeDerived(st);
+    exportCSV(st, d);
+  });
+
+  document.getElementById("exportJSON").addEventListener("click", ()=>{
+    const st = STATIONS[currentKey];
+    const d = computeDerived(st);
+    exportJSON(st, d);
+  });
+
+  // Init
+  render();
+  renderGallery();
+</script>
+</body>
+</html>
